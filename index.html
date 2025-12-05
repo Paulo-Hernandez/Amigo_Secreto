@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📧 Amigo Secreto Familiar</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+</head>
+
+<body>
+
+    <div class="container">
+        <button class="settings-btn" onclick="openSettings()" title="Configurar EmailJS">⚙️</button>
+
+        <header>
+            <h1>🎅 Sorteo Amigo Secreto 🎁</h1>
+            <p>Configura los participantes y envía el sorteo por correo.</p>
+        </header>
+
+        <section id="section-register">
+            <div class="input-group">
+                <input type="text" id="name" placeholder="Nombre (ej. Tía Ana)">
+                <input type="email" id="email" placeholder="Correo (ej. ana@gmail.com)"
+                    onkeypress="handleInputKey(event)">
+                <input type="text" id="wishlist" placeholder="🎁 Deseos (ej. Libros, Talla M...)"
+                    onkeypress="handleInputKey(event)">
+            </div>
+
+            <button class="btn-add" onclick="addParticipant()">+ Agregar Participante</button>
+
+            <ul id="list" class="participant-list">
+            </ul>
+
+            <div class="footer-actions">
+                <button class="btn-reset" onclick="resetApp()"
+                    style="background-color: #fff; border: 1px solid #ccc; color: #666;">🗑️ Limpiar lista</button>
+
+                <button id="btn-next" onclick="goToStep2()" disabled>Siguiente: Ir al Sorteo 👉</button>
+            </div>
+        </section>
+
+        <section id="section-send" class="hidden">
+            <div class="status-card">
+                <h2>🚀 Todo listo</h2>
+                <p>Participantes: <strong id="count-display">0</strong></p>
+                <p class="info-text">El sistema mezclará los nombres y enviará un correo a cada uno.</p>
+            </div>
+
+            <button id="btn-send" class="btn-primary" onclick="performDrawAndSend()">📨 Sortear y Enviar
+                Correos</button>
+            <button class="btn-secondary" onclick="goBack()">⬅ Volver y corregir</button>
+
+            <div class="log-box hidden" id="console-log">
+                <div class="log-title">Estado del envío:</div>
+            </div>
+        </section>
+    </div>
+
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>⚙️ Configuración EmailJS</h3>
+            <p style="font-size: 0.9rem; color: #666;">Ingresa tus credenciales de EmailJS.com</p>
+
+            <label>Service ID:</label>
+            <input type="text" id="input-service-id" placeholder="ej. service_xyz123">
+
+            <label>Template ID:</label>
+            <input type="text" id="input-template-id" placeholder="ej. template_abc456">
+
+            <label>Public Key:</label>
+            <input type="text" id="input-public-key" placeholder="ej. user_Hjks89...">
+
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="saveSettings()">💾 Guardar Configuración</button>
+                <button class="btn-secondary" onclick="closeSettings()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exclusion-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>🚫 Restricciones para <span id="exclusion-name" style="color:var(--red)"></span></h3>
+            <p style="font-size: 0.9rem; color: #666;">Selecciona a quién <strong>NO</strong> puede regalar esta
+                persona:</p>
+
+            <div id="exclusion-list"
+                style="margin: 15px 0; max-height: 150px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 6px;">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="saveExclusions()">💾 Guardar Restricciones</button>
+                <button class="btn-secondary" onclick="closeExclusionModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
