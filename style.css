@@ -24,10 +24,10 @@ body {
     border-radius: 12px;
     box-shadow: 0 10px 25px rgba(0,0,0,0.1);
     border-top: 8px solid var(--red);
-    position: relative; 
+    position: relative; /* Necesario para ubicar el engranaje */
 }
 
-/* Botón de Configuración */
+/* Botón de Configuración (Engranaje) */
 .settings-btn {
     position: absolute;
     top: 10px;
@@ -112,33 +112,39 @@ button:disabled { background-color: #ccc; cursor: not-allowed; }
     color: white;
 }
 
+/* =========================================
+   ARREGLO VISUAL DEL MODAL DE RESTRICCIONES
+   ========================================= */
 
 /* El contenedor de cada fila (checkbox + nombre) */
 #exclusion-list div {
-    display: flex;              
-    align-items: center;       
-    justify-content: flex-start; 
-    padding: 8px 10px;          
-    border-bottom: 1px solid #f0f0f0; 
+    display: flex;              /* Pone los elementos lado a lado */
+    align-items: center;        /* Los centra verticalmente */
+    justify-content: flex-start; /* Los alinea a la izquierda */
+    padding: 8px 10px;          /* Espacio interno para que no se vea apretado */
+    border-bottom: 1px solid #f0f0f0; /* Una línea sutil entre nombres */
     transition: background 0.2s;
 }
+
+/* Efecto hover para que se vea bonito al pasar el mouse */
 #exclusion-list div:hover {
     background-color: #f9f9f9;
 }
 
+/* Forzamos al checkbox a comportarse bien */
 #exclusion-list input[type="checkbox"] {
-    width: 20px !important;     
-    height: 20px;               
-    margin-bottom: 0 !important;
-    margin-right: 15px;         
+    width: 20px !important;     /* IMPORTANTE: Sobrescribe el 100% global */
+    height: 20px;               /* Un tamaño decente para clickear */
+    margin-bottom: 0 !important;/* Quita el margen inferior global */
+    margin-right: 15px;         /* Espacio entre el cuadro y el nombre */
     cursor: pointer;
 }
 
-
+/* El nombre de la persona */
 #exclusion-list label {
-    margin: 0 !important;       
-    cursor: pointer;            
-    font-size: 1rem;            
-    flex: 1;                    
+    margin: 0 !important;       /* Quita márgenes extra */
+    cursor: pointer;            /* Manito al pasar el mouse */
+    font-size: 1rem;            /* Tamaño de letra legible */
+    flex: 1;                    /* Hace que todo el renglón sea clickeable */
     text-align: left;
 }

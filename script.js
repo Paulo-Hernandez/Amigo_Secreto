@@ -1,3 +1,4 @@
+// Variables globales para configuración
 let serviceID = localStorage.getItem('emailjs_service_id') || '';
 let templateID = localStorage.getItem('emailjs_template_id') || '';
 let publicKey = localStorage.getItem('emailjs_public_key') || '';
@@ -12,13 +13,16 @@ if (publicKey) {
     })();
 }
 
-
-// GESTIÓN DE CONFIGURACIÓN
+// ==========================================
+// ⚙️ GESTIÓN DE CONFIGURACIÓN
+// ==========================================
 
 function openSettings() {
+    // Rellenar inputs con valores actuales
     document.getElementById('input-service-id').value = serviceID;
     document.getElementById('input-template-id').value = templateID;
     document.getElementById('input-public-key').value = publicKey;
+    
     document.getElementById('settings-modal').classList.remove('hidden');
 }
 
@@ -35,6 +39,8 @@ function saveSettings() {
         alert("Por favor completa todos los campos de configuración.");
         return;
     }
+
+    // Guardar en variables y LocalStorage
     serviceID = sId;
     templateID = tId;
     publicKey = pKey;
@@ -43,15 +49,16 @@ function saveSettings() {
     localStorage.setItem('emailjs_template_id', templateID);
     localStorage.setItem('emailjs_public_key', publicKey);
 
+    // Reinicializar EmailJS con la nueva clave
     emailjs.init(publicKey);
     
     alert("✅ Configuración guardada correctamente.");
     closeSettings();
 }
 
-
-//  GESTIÓN DE PARTICIPANTES
-
+// ==========================================
+// 👥 GESTIÓN DE PARTICIPANTES
+// ==========================================
 
 function addParticipant() {
     const nameInput = document.getElementById('name');
@@ -122,17 +129,19 @@ function goBack() {
     document.getElementById('section-send').classList.add('hidden');
 }
 
-
-//  LÓGICA DEL SORTEO Y ENVÍO
-
+// ==========================================
+// 📨 LÓGICA DEL SORTEO Y ENVÍO
+// ==========================================
 
 async function performDrawAndSend() {
+    // 1. Validaciones iniciales
     if(!serviceID || !templateID || !publicKey) {
         alert("⚠️ Faltan datos de configuración.\n\nPor favor configura el servicio primero.");
         return;
     }
     if (participants.length < 3) return alert("Se necesitan mínimo 3 personas.");
 
+    // 2. Preparar UI
     const btn = document.getElementById('btn-send');
     const logBox = document.getElementById('console-log');
     
@@ -141,11 +150,10 @@ async function performDrawAndSend() {
     logBox.classList.remove('hidden');
     logBox.innerHTML = '<div class="log-title">Estado del envío:</div>';
 
-    // ALGORITMO CON RESTRICCIONES (Reintentos)
-    
+    // 3. Algoritmo de sorteo (Logic)
     let isValid = false;
     let attemptCount = 0;
-    const maxAttempts = 5000; // Evitar cuelgues infinitos
+    const maxAttempts = 5000; 
     let finalPairs = []; 
 
     const givers = [...participants];
@@ -154,26 +162,21 @@ async function performDrawAndSend() {
     while (!isValid && attemptCount < maxAttempts) {
         attemptCount++;
         
+        // Copia y mezcla
         receivers = [...participants];
-        // Fisher-Yates Shuffle
         for (let i = receivers.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [receivers[i], receivers[j]] = [receivers[j], receivers[i]];
         }
 
+        // Validación de reglas
         let possibleThisRound = true;
-        
         for (let i = 0; i < givers.length; i++) {
             const giver = givers[i];
             const receiver = receivers[i];
 
-            // Regla A: No regalarse a sí mismo
-            if (giver.email === receiver.email) {
-                possibleThisRound = false;
-                break;
-            }
-            // Regla B: No regalar a alguien en su lista de exclusiones
-            if (giver.exclusions.includes(receiver.email)) {
+            // No regalarse a sí mismo ni a excluidos
+            if (giver.email === receiver.email || giver.exclusions.includes(receiver.email)) {
                 possibleThisRound = false;
                 break;
             }
@@ -187,24 +190,33 @@ async function performDrawAndSend() {
     if (!isValid) {
         btn.disabled = false;
         btn.innerText = "📨 Sortear y Enviar Correos";
-        alert("⚠️ No se encontró una combinación válida con estas restricciones.\n\nIntenta eliminar algunas restricciones o agregar más participantes.");
+        alert("⚠️ No se encontró una combinación válida.\n\nIntenta eliminar restricciones o agregar más participantes.");
         return;
     }
 
-    // Si llegamos aquí, 'givers[i]' le regala a 'receivers[i]' y es válido.
     addToLog(`✅ Sorteo válido encontrado en ${attemptCount} intentos.`);
 
+    // 4. Descargar respaldo Excel
     addToLog("📥 Descargando archivo de respaldo..."); 
     downloadExcel(givers, receivers);
 
-    btn.innerText = "📨 Enviando correos...";
+    btn.innerText = "📨 Enviando correos (uno a uno)...";
 
-    
-    // ENVÍO DE CORREOS
+    // ============================================================
+    // 5. ENVÍO SECUENCIAL (Aquí está el cambio importante)
+    // ============================================================
 
-    const emailPromises = givers.map((giver, i) => {
+    // Función auxiliar para pausar la ejecución (1500ms = 1.5 segundos)
+    const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    let successCount = 0;
+    let failCount = 0;
+
+    // Recorremos la lista uno por uno
+    for (let i = 0; i < givers.length; i++) {
+        const giver = givers[i];
         const receiver = receivers[i];
-        
+
         const templateParams = {
             to_name: giver.name,
             to_email: giver.email,
@@ -212,25 +224,34 @@ async function performDrawAndSend() {
             friend_wishlist: receiver.wishlist
         };
 
-        return emailjs.send(serviceID, templateID, templateParams)
-            .then(() => {
-                addToLog(`✅ Enviado a ${giver.name}`);
-                return { success: true };
-            })
-            .catch((error) => {
-                console.error("Error:", error);
-                addToLog(`❌ Falló envío a ${giver.name}`);
-                return { success: false };
-            });
-    });
+        try {
+            // Enviamos el correo y esperamos (await) a que termine antes de seguir
+            await emailjs.send(serviceID, templateID, templateParams);
+            
+            addToLog(`✅ (${i+1}/${givers.length}) Enviado a ${giver.name}`);
+            successCount++;
 
-    try {
-        await Promise.all(emailPromises);
-        addToLog("🎉 ¡Todos los procesos terminaron!");
+            // Si NO es el último correo, hacemos una pausa para no saturar el servidor
+            if (i < givers.length - 1) {
+                await delay(1500); // Pausa de 1.5 segundos
+            }
+
+        } catch (error) {
+            console.error("Error al enviar a " + giver.name, error);
+            addToLog(`❌ Falló envío a ${giver.name} (Ver consola)`);
+            failCount++;
+        }
+    }
+
+    // 6. Finalización
+    if (failCount === 0) {
+        addToLog("🎉 ¡Todos los correos se enviaron con éxito!");
         btn.innerText = "¡Finalizado!";
-        alert("Proceso completado. Revisa el registro.");
-    } catch (error) {
-        addToLog("⚠️ Hubo un error general.");
+        alert("¡Éxito total! Todos los correos fueron enviados.");
+    } else {
+        addToLog(`⚠️ Finalizado con errores. Enviados: ${successCount}, Fallidos: ${failCount}`);
+        btn.innerText = "Finalizado (con errores)";
+        alert("El proceso terminó, pero algunos correos fallaron. Revisa el registro.");
     }
 }
 
@@ -251,11 +272,11 @@ function handleInputKey(event) {
 
 
 function resetApp() {
-    if (participants.length === 0) return; 
+    if (participants.length === 0) return; // Si ya está vacío, no hace nada
 
     if (confirm("¿Estás seguro de que quieres borrar toda la lista y empezar de cero?")) {
-        participants = []; 
-        renderList(); 
+        participants = []; // Vacia el array en memoria
+        renderList(); // Actualiza la vista (se verá vacía)
         
         // Limpiar inputs por si quedó algo escrito
         document.getElementById('name').value = "";
@@ -324,9 +345,10 @@ function saveExclusions() {
 }
 
 function downloadExcel(givers, receivers) {
-    
+    // 1. Definir el encabezado del archivo
     let csvContent = "Quien Regala,Email Regala,Para Quien,Email Para Quien\n";
 
+    // 2. Recorrer la lista y armar las filas
     givers.forEach((giver, index) => {
         const receiver = receivers[index];
         // Formato: NombreA, EmailA, NombreB, EmailB
@@ -334,9 +356,11 @@ function downloadExcel(givers, receivers) {
         csvContent += row + "\n";
     });
 
+    // 3. Crear un "Blob" (el archivo en memoria) con codificación UTF-8 para tildes
     // \ufeff es necesario para que Excel reconozca los acentos correctamente
     const blob = new Blob(["\ufeff" + csvContent], { type: 'text/csv;charset=utf-8;' });
 
+    // 4. Crear un enlace invisible y hacer click en él para descargar
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
